@@ -17,6 +17,7 @@ public class MetadataProviderSettings {
     private Lubimyczytac lubimyczytac;
     private Audible audible;
     private AppleBooks appleBooks;
+    private Kobo kobo;
 
     @Data
     public static class OpenLibrary {
@@ -80,5 +81,12 @@ public class MetadataProviderSettings {
     public static class AppleBooks {
         private boolean enabled;
         private String country;
+    }
+
+    @Data
+    public static class Kobo {
+        private boolean enabled;
+        /** "{country}/{language}" path prefix of the Kobo store, e.g. "us/en", "tw/zh", "jp/ja" */
+        private String store;
     }
 }

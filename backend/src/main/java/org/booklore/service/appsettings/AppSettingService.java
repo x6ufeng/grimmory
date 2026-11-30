@@ -405,6 +405,10 @@ public class AppSettingService {
         defaultAppleBooks.setEnabled(false);
         defaultAppleBooks.setCountry("US");
 
+        MetadataProviderSettings.Kobo defaultKobo = new MetadataProviderSettings.Kobo();
+        defaultKobo.setEnabled(false);
+        defaultKobo.setStore("us/en");
+
         defaultMetadataProviderSettings.setOpenLibrary(defaultOpenLibrary);
         defaultMetadataProviderSettings.setAmazon(defaultAmazon);
         defaultMetadataProviderSettings.setGoogle(defaultGoogle);
@@ -414,6 +418,7 @@ public class AppSettingService {
         defaultMetadataProviderSettings.setRanobedb(defaultRanobedb);
         defaultMetadataProviderSettings.setDouban(defaultDouban);
         defaultMetadataProviderSettings.setAppleBooks(defaultAppleBooks);
+        defaultMetadataProviderSettings.setKobo(defaultKobo);
 
         return defaultMetadataProviderSettings;
     }
