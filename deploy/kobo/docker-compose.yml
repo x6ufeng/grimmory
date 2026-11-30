@@ -1,7 +1,9 @@
 # Grimmory (this branch: v3.5.1 + Kobo Store metadata provider) + kobo-fetcher sidecar + MariaDB
 # Builds the app image from this repository checkout with the upstream Dockerfile.
 # Based on upstream deploy/compose/docker-compose.yml (v3.5.1).
-# Usage: cd deploy/kobo && cp .env.example .env && docker compose up -d --build
+# Usage (build locally):   cd deploy/kobo && cp .env.example .env && docker compose up -d --build
+# Usage (prebuilt images): docker compose pull grimmory kobo-fetcher && docker compose up -d --no-build
+#   images are published by .github/workflows/fork-sync.yml to ghcr.io/x6ufeng/
 services:
   grimmory:
     build:
@@ -9,7 +11,7 @@ services:
       dockerfile: Dockerfile
       args:
         APP_VERSION: v3.5.1-kobo
-    image: grimmory-kobo:v3.5.1
+    image: ${GRIMMORY_IMAGE:-ghcr.io/x6ufeng/grimmory-kobo:v3.5.1}
     container_name: grimmory
     environment:
       - USER_ID=${USER_ID:-1000}
@@ -38,7 +40,7 @@ services:
   kobo-fetcher:
     build:
       context: ./kobo-fetcher
-    image: kobo-fetcher:1.0
+    image: ${KOBO_FETCHER_IMAGE:-ghcr.io/x6ufeng/kobo-fetcher:latest}
     container_name: kobo-fetcher
     environment:
       # Optional upstream proxy for kobo.com, e.g. http://192.168.1.10:7890 or socks5h://192.168.1.10:7891

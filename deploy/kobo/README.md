@@ -2,8 +2,8 @@
 
 给 Grimmory（Booklore 的社区后继版）加一个 **Kobo Store** 元数据来源，打包成 docker compose 自建部署。
 
-- 基线版本：Grimmory **v3.5.1**（2026-11-20 的正式版，commit `dfbf756`）
-- 本分支 `kobo-metadata-provider` = v3.5.1 + 一个提交（10 个文件：后端新增 `KoboParser` + 单元/在线测试，前端设置页加开关和商店选择）+ 本目录的部署文件
+- 基线版本：见 [`UPSTREAM_BASE`](UPSTREAM_BASE)（建分支时是 Grimmory **v3.5.1**，2026-11-20 的正式版，commit `dfbf756`）。上游发新 release 后，fork 默认分支上的 `.github/workflows/fork-sync.yml` 每天自动把 Kobo 提交 rebase 到新 tag、跑测试、推送本分支并发布镜像。
+- 本分支 `kobo-metadata-provider` = 上游 release tag + Kobo 提交（10 个文件：后端新增 `KoboParser` + 单元/在线测试，前端设置页加开关和商店选择）+ 本目录的部署文件
 - 不改数据库结构，没有 Flyway 迁移。以后换回官方镜像不会留下数据库问题，只是设置里的 Kobo 开关会失效。
 
 ## 为什么官方版拿不到 Kobo 元数据
@@ -36,7 +36,21 @@
   - Kobo 书页链接写进 `externalUrl`。
 - **不抓**评分。Grimmory 没有放 Kobo 评分的字段，加字段就得改数据库。
 
-## 部署步骤（在你的服务器上编译）
+## 部署方式 A：用预构建镜像（不用在服务器上编译）
+
+GitHub Actions 发布到 `ghcr.io/x6ufeng/grimmory-kobo:<版本>` / `:latest` 和 `ghcr.io/x6ufeng/kobo-fetcher:latest`。
+
+```bash
+git clone -b kobo-metadata-provider --depth 1 https://github.com/x6ufeng/grimmory.git
+cd grimmory/deploy/kobo
+cp .env.example .env && nano .env
+docker compose pull grimmory kobo-fetcher
+docker compose up -d --no-build
+```
+
+想一直用最新版：在 `.env` 里设 `GRIMMORY_IMAGE=ghcr.io/x6ufeng/grimmory-kobo:latest`，以后 `docker compose pull && docker compose up -d --no-build`。
+
+## 部署方式 B：在你的服务器上编译
 
 ```bash
 # 1. 拉取这个分支
@@ -83,8 +97,8 @@ docker compose exec kobo-fetcher python -c "import urllib.request;r=urllib.reque
 
 ## 更新 / 升级
 
-- 更新本分支：`git pull && docker compose up -d --build`。
-- 官方出新版时：需要把本分支的提交 rebase / cherry-pick 到新版本 tag 上（后端 6 个文件通常可直接用；前端设置页在 develop 已重构，可能要手动改）。改完 `docker compose up -d --build`。
+- 官方出新版时，fork 的 Actions 每天自动 rebase 本分支（是强制推送）。所以本地更新要用：`git fetch origin && git reset --hard origin/kobo-metadata-provider`，然后 `docker compose up -d --build`（方式 B），或者 `docker compose pull && docker compose up -d --no-build`（方式 A）。
+- 自动 rebase 冲突或测试失败时，本分支保持不动，Actions 运行会标红（GitHub 会发邮件通知）。fork 开了 Issues 的话还会自动开一个 issue。
 - 只更新边车：`docker compose build --pull kobo-fetcher && docker compose up -d kobo-fetcher`。
 - 若 Kobo 更新了 Cloudflare 规则导致 Safari 指纹也被拦：试 `KOBO_IMPERSONATE=safari_ios,safari18_0,chrome`，或升级 curl_cffi（改 `kobo-fetcher/Dockerfile` 里的版本号）。
 - 回到官方版：把 `build:` 换回 `image: ghcr.io/grimmory-tools/grimmory:<版本>`，数据库无影响。
