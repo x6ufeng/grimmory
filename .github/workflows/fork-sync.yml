@@ -1,0 +1,189 @@
+# Keeps this fork (x6ufeng/grimmory) following upstream grimmory-tools/grimmory, and keeps the
+# Kobo metadata provider branch rebased on the latest upstream release.
+#
+#  1. Disables the workflows inherited from upstream (nightly image publishing, CodeQL, CI ...),
+#     so only this workflow runs in the fork.
+#  2. Syncs the mirror branches (develop, main) with upstream via the merge-upstream API.
+#  3. When upstream publishes a new release, rebases the Kobo commits onto that tag, runs the
+#     Kobo/metadata backend tests, pushes `kobo-metadata-provider`, and publishes images to
+#     ghcr.io/<owner>/grimmory-kobo and ghcr.io/<owner>/kobo-fetcher.
+#     On conflict or test failure the run fails (GitHub e-mails you) and an issue is opened in
+#     this fork if Issues are enabled. Nothing is ever sent to upstream.
+#
+# Secret FORK_SYNC_TOKEN (recommended): a PAT of the fork owner with `repo` + `workflow` scopes
+# (classic) or Contents + Workflows read/write on this repo (fine-grained). GITHUB_TOKEN can't push
+# commits that touch .github/workflows, which upstream changes regularly.
+name: Fork sync (upstream + Kobo branch)
+
+on:
+  schedule:
+    - cron: '20 20 * * *'   # daily 20:20 UTC = 04:20 Asia/Taipei
+  workflow_dispatch:
+    inputs:
+      force_rebase:
+        description: 'Rebase the Kobo branch onto the latest release even if it is already based on it'
+        type: boolean
+        default: false
+      build_images:
+        description: 'Build and push the ghcr.io images for the current Kobo branch'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+  packages: write
+  actions: write
+
+concurrency:
+  group: fork-sync
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: grimmory-tools/grimmory
+  KOBO_BRANCH: kobo-metadata-provider
+  BASE_FILE: deploy/kobo/UPSTREAM_BASE
+
+jobs:
+  sync:
+    if: github.repository != 'grimmory-tools/grimmory'
+    runs-on: ubuntu-latest
+    outputs:
+      rebased: ${{ steps.rebase.outputs.rebased }}
+      tag: ${{ steps.release.outputs.tag }}
+    env:
+      GH_TOKEN: ${{ secrets.FORK_SYNC_TOKEN || github.token }}
+    steps:
+      - name: Disable workflows inherited from upstream
+        run: |
+          gh workflow list -R "$GITHUB_REPOSITORY" --all --json id,path,state \
+            --jq '.[] | select(.path != ".github/workflows/fork-sync.yml" and .state == "active") | .id' |
+          while read -r id; do gh workflow disable "$id" -R "$GITHUB_REPOSITORY" && echo "disabled $id"; done
+
+      - name: Sync mirror branches with upstream
+        run: |
+          for b in develop main; do
+            if gh api -X POST "repos/$GITHUB_REPOSITORY/merge-upstream" -f branch="$b" --jq '"\(.merge_type): \(.message)"'; then :; else
+              echo "::warning::sync of $b failed (upstream changed workflow files? set FORK_SYNC_TOKEN with workflow scope)"; fi
+          done
+
+      - name: Latest upstream release
+        id: release
+        run: |
+          tag=$(gh release view -R "$UPSTREAM" --json tagName --jq .tagName)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Latest upstream release: $tag"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.KOBO_BRANCH }}
+          fetch-depth: 0
+          token: ${{ secrets.FORK_SYNC_TOKEN || github.token }}
+
+      - name: Rebase Kobo commits onto the latest release
+        id: rebase
+        env:
+          NEW: ${{ steps.release.outputs.tag }}
+          FORCE: ${{ inputs.force_rebase || 'false' }}
+        run: |
+          set -euo pipefail
+          git config user.name "fork-sync[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream "https://github.com/$UPSTREAM.git"
+          git fetch --quiet --tags upstream
+          OLD=$(cat "$BASE_FILE" 2>/dev/null || true)
+          echo "Kobo branch is based on: ${OLD:-unknown}; latest release: $NEW"
+          if [ -z "$OLD" ]; then echo "::error::$BASE_FILE missing"; exit 1; fi
+          if [ "$OLD" = "$NEW" ] && [ "$FORCE" != "true" ]; then
+            echo "rebased=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          OLD_SHA=$(git rev-parse "$OLD^{commit}")
+          NEW_SHA=$(git rev-parse "$NEW^{commit}")
+          git checkout -q -B work HEAD
+          if ! git rebase --onto "$NEW_SHA" "$OLD_SHA" work > /tmp/rebase.log 2>&1; then
+            git status --short | grep -E '^(UU|AA|DU|UD|AU|UA)' > /tmp/conflicts.txt || true
+            git rebase --abort || true
+            echo "REASON=conflict" >> "$GITHUB_ENV"
+            echo "::error::Rebasing the Kobo commits onto $NEW conflicted"; cat /tmp/rebase.log; exit 1
+          fi
+          echo "$NEW" > "$BASE_FILE"
+          sed -i "s/${OLD//./\\.}/$NEW/g" deploy/kobo/docker-compose.yml
+          git add "$BASE_FILE" deploy/kobo/docker-compose.yml
+          git commit -q -m "chore(kobo): rebase onto upstream $NEW" || true
+          echo "rebased=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        if: steps.rebase.outputs.rebased == 'true'
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+
+      - name: Backend tests (Kobo parser + metadata + app settings)
+        if: steps.rebase.outputs.rebased == 'true'
+        working-directory: backend
+        run: |
+          echo "REASON=tests" >> "$GITHUB_ENV"
+          ./gradlew --no-daemon test --tests '*KoboParserTest*' --tests 'org.booklore.service.metadata.*' --tests 'org.booklore.service.appsettings.*'
+          echo "REASON=" >> "$GITHUB_ENV"
+
+      - name: Push rebased Kobo branch
+        if: steps.rebase.outputs.rebased == 'true'
+        run: |
+          git push --force-with-lease="$KOBO_BRANCH:origin/$KOBO_BRANCH" origin "work:$KOBO_BRANCH"
+          git tag -f "kobo-${{ steps.release.outputs.tag }}" work
+          git push -f origin "kobo-${{ steps.release.outputs.tag }}"
+
+      - name: Report failure in this fork
+        if: failure()
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Kobo branch: automatic update to $TAG failed (${REASON:-error})"
+          body=$(printf 'The fork-sync workflow could not move `%s` onto upstream release `%s`.\n\nReason: %s\n\nConflicting files:\n```\n%s\n```\n\nRun: %s\n\nThe branch was left unchanged. Rebase manually, or update the Kobo port for the new upstream code.' \
+            "$KOBO_BRANCH" "$TAG" "${REASON:-error}" "$(cat /tmp/conflicts.txt 2>/dev/null || echo n/a)" "$RUN_URL")
+          if gh issue list -R "$GITHUB_REPOSITORY" --state open --search "$title in:title" --json number --jq '.[0].number' 2>/dev/null | grep -q .; then
+            echo "issue already open"; exit 0; fi
+          gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$body" \
+            || echo "::warning::Could not open an issue (Issues are disabled on forks by default). The failed run itself is the notification."
+          { echo "### $title"; echo; echo "$body"; } >> "$GITHUB_STEP_SUMMARY"
+
+  images:
+    needs: sync
+    if: needs.sync.outputs.rebased == 'true' || inputs.build_images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.KOBO_BRANCH }}
+      - id: meta
+        run: |
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+          echo "base=$(cat "$BASE_FILE")" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: grimmory-kobo image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: true
+          build-args: APP_VERSION=${{ steps.meta.outputs.base }}-kobo
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.owner }}/grimmory-kobo:${{ steps.meta.outputs.base }}
+            ghcr.io/${{ steps.meta.outputs.owner }}/grimmory-kobo:latest
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: kobo-fetcher image
+        uses: docker/build-push-action@v6
+        with:
+          context: deploy/kobo/kobo-fetcher
+          push: true
+          tags: ghcr.io/${{ steps.meta.outputs.owner }}/kobo-fetcher:latest
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
