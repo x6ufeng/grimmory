@@ -1,0 +1,68 @@
+# Grimmory (this branch: v3.5.1 + Kobo Store metadata provider) + kobo-fetcher sidecar + MariaDB
+# Builds the app image from this repository checkout with the upstream Dockerfile.
+# Based on upstream deploy/compose/docker-compose.yml (v3.5.1).
+# Usage: cd deploy/kobo && cp .env.example .env && docker compose up -d --build
+services:
+  grimmory:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      args:
+        APP_VERSION: v3.5.1-kobo
+    image: grimmory-kobo:v3.5.1
+    container_name: grimmory
+    environment:
+      - USER_ID=${USER_ID:-1000}
+      - GROUP_ID=${GROUP_ID:-1000}
+      - TZ=${TZ:-Asia/Taipei}
+      - DATABASE_URL=jdbc:mariadb://mariadb:3306/grimmory
+      - DATABASE_USERNAME=grimmory
+      - DATABASE_PASSWORD=${DB_PASSWORD:?set DB_PASSWORD in .env}
+      - SWAGGER_ENABLED=false
+      - FORCE_DISABLE_OIDC=false
+      # Kobo metadata provider: fetch kobo.com through the sidecar (Cloudflare blocks Java's TLS fingerprint)
+      - KOBO_FETCHER_URL=http://kobo-fetcher:8191
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      kobo-fetcher:
+        condition: service_started
+    ports:
+      - "${GRIMMORY_PORT:-6060}:6060"
+    volumes:
+      - ./data:/app/data
+      - ./books:/books
+      - ./bookdrop:/bookdrop
+    restart: unless-stopped
+
+  kobo-fetcher:
+    build:
+      context: ./kobo-fetcher
+    image: kobo-fetcher:1.0
+    container_name: kobo-fetcher
+    environment:
+      # Optional upstream proxy for kobo.com, e.g. http://192.168.1.10:7890 or socks5h://192.168.1.10:7891
+      - KOBO_PROXY=${KOBO_PROXY:-}
+      - KOBO_IMPERSONATE=${KOBO_IMPERSONATE:-safari,safari_ios,safari17_0}
+      - KOBO_MIN_INTERVAL=${KOBO_MIN_INTERVAL:-1.0}
+    # not published to the host on purpose; only grimmory talks to it
+    restart: unless-stopped
+
+  mariadb:
+    image: lscr.io/linuxserver/mariadb:11.4.8
+    environment:
+      - PUID=${USER_ID:-1000}
+      - PGID=${GROUP_ID:-1000}
+      - TZ=${TZ:-Asia/Taipei}
+      - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
+      - MYSQL_DATABASE=grimmory
+      - MYSQL_USER=grimmory
+      - MYSQL_PASSWORD=${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - ./config:/config
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "mariadb-admin", "ping", "-h", "localhost" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
