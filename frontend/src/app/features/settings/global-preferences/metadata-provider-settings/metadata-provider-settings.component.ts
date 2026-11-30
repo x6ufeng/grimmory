@@ -114,6 +114,27 @@ export class MetadataProviderSettingsComponent {
   ranobedbPreferRomaji: boolean = false;
   googleApiKey: string = '';
   appleBooksEnabled: boolean = false;
+  koboEnabled: boolean = false;
+  selectedKoboStore = 'us/en';
+
+  koboStores = [
+    {label: 'United States (English)', value: 'us/en'},
+    {label: '台灣 Taiwan (中文)', value: 'tw/zh'},
+    {label: '香港 Hong Kong (中文)', value: 'hk/zh'},
+    {label: 'Hong Kong (English)', value: 'hk/en'},
+    {label: '日本 Japan (日本語)', value: 'jp/ja'},
+    {label: 'Singapore (English)', value: 'sg/en'},
+    {label: 'Canada (English)', value: 'ca/en'},
+    {label: 'Canada (Français)', value: 'ca/fr'},
+    {label: 'United Kingdom (English)', value: 'gb/en'},
+    {label: 'Australia (English)', value: 'au/en'},
+    {label: 'Deutschland (Deutsch)', value: 'de/de'},
+    {label: 'France (Français)', value: 'fr/fr'},
+    {label: 'Italia (Italiano)', value: 'it/it'},
+    {label: 'España (Español)', value: 'es/es'},
+    {label: 'Nederland (Nederlands)', value: 'nl/nl'},
+    {label: 'Brasil (Português)', value: 'br/pt'},
+  ];
 
   private appSettingsService = inject(AppSettingsService);
   private messageService = inject(MessageService);
@@ -149,6 +170,8 @@ export class MetadataProviderSettingsComponent {
     this.selectedAudibleDomain = metadataProviderSettings?.audible?.domain ?? 'com';
     this.appleBooksEnabled = metadataProviderSettings?.appleBooks?.enabled ?? false;
     this.selectedAppleBooksCountry = metadataProviderSettings?.appleBooks?.country ?? 'US';
+    this.koboEnabled = metadataProviderSettings?.kobo?.enabled ?? false;
+    this.selectedKoboStore = metadataProviderSettings?.kobo?.store ?? 'us/en';
   }
 
   onTokenChange(newToken: string): void {
@@ -206,6 +229,10 @@ export class MetadataProviderSettingsComponent {
           appleBooks: {
             enabled: this.appleBooksEnabled,
             country: this.selectedAppleBooksCountry,
+          },
+          kobo: {
+            enabled: this.koboEnabled,
+            store: this.selectedKoboStore,
           },
         }
       }
