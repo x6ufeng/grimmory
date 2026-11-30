@@ -22,6 +22,7 @@ public class BookParserConfig {
             LubimyCzytacParser lubimyczytacParser,
             AudibleParser audibleParser,
             AppleBooksParser appleBooksParser,
+            KoboParser koboParser,
             OpenLibraryParser openLibraryParser
     ) {
         return Map.ofEntries(
@@ -35,7 +36,8 @@ public class BookParserConfig {
                 Map.entry(MetadataProvider.Lubimyczytac, lubimyczytacParser),
                 Map.entry(MetadataProvider.Ranobedb, ranobedbParser),
                 Map.entry(MetadataProvider.Audible, audibleParser),
-                Map.entry(MetadataProvider.AppleBooks, appleBooksParser)
+                Map.entry(MetadataProvider.AppleBooks, appleBooksParser),
+                Map.entry(MetadataProvider.Kobo, koboParser)
         );
     }
 }
