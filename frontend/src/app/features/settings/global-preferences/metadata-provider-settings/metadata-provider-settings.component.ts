@@ -114,6 +114,14 @@ export class MetadataProviderSettingsComponent {
   ranobedbPreferRomaji: boolean = false;
   googleApiKey: string = '';
   appleBooksEnabled: boolean = false;
+  neodbEnabled: boolean = false;
+  neodbBaseUrl: string = 'https://neodb.social';
+  neodbAccessToken: string = '';
+  readmooEnabled: boolean = false;
+  koboEnabled: boolean = false;
+  koboCookie: string = '';
+  koboUserAgent: string = '';
+  koboStorePath: string = 'tw/zh';
 
   private appSettingsService = inject(AppSettingsService);
   private messageService = inject(MessageService);
@@ -149,6 +157,14 @@ export class MetadataProviderSettingsComponent {
     this.selectedAudibleDomain = metadataProviderSettings?.audible?.domain ?? 'com';
     this.appleBooksEnabled = metadataProviderSettings?.appleBooks?.enabled ?? false;
     this.selectedAppleBooksCountry = metadataProviderSettings?.appleBooks?.country ?? 'US';
+    this.neodbEnabled = metadataProviderSettings?.neodb?.enabled ?? false;
+    this.neodbBaseUrl = metadataProviderSettings?.neodb?.baseUrl ?? 'https://neodb.social';
+    this.neodbAccessToken = metadataProviderSettings?.neodb?.accessToken ?? '';
+    this.readmooEnabled = metadataProviderSettings?.readmoo?.enabled ?? false;
+    this.koboEnabled = metadataProviderSettings?.kobo?.enabled ?? false;
+    this.koboCookie = metadataProviderSettings?.kobo?.cookie ?? '';
+    this.koboUserAgent = metadataProviderSettings?.kobo?.userAgent ?? '';
+    this.koboStorePath = metadataProviderSettings?.kobo?.storePath ?? 'tw/zh';
   }
 
   onTokenChange(newToken: string): void {
@@ -206,6 +222,20 @@ export class MetadataProviderSettingsComponent {
           appleBooks: {
             enabled: this.appleBooksEnabled,
             country: this.selectedAppleBooksCountry,
+          },
+          neodb: {
+            enabled: this.neodbEnabled,
+            baseUrl: this.neodbBaseUrl.trim() || 'https://neodb.social',
+            accessToken: this.neodbAccessToken.trim() || null,
+          },
+          readmoo: {
+            enabled: this.readmooEnabled,
+          },
+          kobo: {
+            enabled: this.koboEnabled,
+            cookie: this.koboCookie.trim() || null,
+            userAgent: this.koboUserAgent.trim() || null,
+            storePath: this.koboStorePath.trim() || 'tw/zh',
           },
         }
       }

@@ -72,7 +72,10 @@ export class MetadataAdvancedFetchOptionsComponent implements OnChanges {
     'Lubimyczytac',
     'Ranobedb',
     'Audible',
-    'AppleBooks'
+    'AppleBooks',
+    'NeoDB',
+    'Readmoo',
+    'Kobo'
   ];
   providersWithClear: string[] = [
     'Clear All',
@@ -86,7 +89,10 @@ export class MetadataAdvancedFetchOptionsComponent implements OnChanges {
     'Lubimyczytac',
     'Ranobedb',
     'Audible',
-    'AppleBooks'
+    'AppleBooks',
+    'NeoDB',
+    'Readmoo',
+    'Kobo'
   ];
 
   refreshCovers: boolean = false;

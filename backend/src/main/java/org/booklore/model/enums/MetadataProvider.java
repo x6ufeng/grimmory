@@ -11,5 +11,8 @@ public enum MetadataProvider {
     Lubimyczytac,
     Ranobedb,
     Audible,
-    AppleBooks
+    AppleBooks,
+    NeoDB,
+    Readmoo,
+    Kobo
 }

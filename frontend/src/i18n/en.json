@@ -708,7 +708,17 @@
       "hardcoverPlaceholder": "Enter Hardcover API token",
       "comicvinePlaceholder": "Enter Comic Vine API token",
       "ranobedbPreferRomajiLabel": "Prefer Romaji",
-      "ranobedbPreferRomajiDesc": "When enabled, Japanese releases use romanization of Japanese characters where possible."
+      "ranobedbPreferRomajiDesc": "When enabled, Japanese releases use romanization of Japanese characters where possible.",
+      "neodbBaseUrlLabel": "Base URL",
+      "neodbTokenLabel": "Access Token (Optional)",
+      "neodbTokenDesc": "Optional personal access token if your NeoDB instance requires authentication.",
+      "neodbTokenPlaceholder": "Enter NeoDB access token",
+      "koboStorePathLabel": "Store Path",
+      "koboCookieLabel": "Cookie (Optional)",
+      "koboCookieDesc": "Session cookie copied from your own logged-in browser on kobo.com. Cookies expire periodically and must be refreshed manually if Kobo blocks requests.",
+      "koboCookiePlaceholder": "Paste your Kobo cookie",
+      "koboUserAgentLabel": "User-Agent (Optional)",
+      "koboUserAgentPlaceholder": "Browser User-Agent matching your cookie session"
     },
     "publicReviews": {
       "sectionTitle": "Public Reviews",

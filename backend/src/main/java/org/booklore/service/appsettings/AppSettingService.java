@@ -405,6 +405,20 @@ public class AppSettingService {
         defaultAppleBooks.setEnabled(false);
         defaultAppleBooks.setCountry("US");
 
+        MetadataProviderSettings.NeoDB defaultNeoDb = new MetadataProviderSettings.NeoDB();
+        defaultNeoDb.setEnabled(false);
+        defaultNeoDb.setBaseUrl("https://neodb.social");
+        defaultNeoDb.setAccessToken(null);
+
+        MetadataProviderSettings.Readmoo defaultReadmoo = new MetadataProviderSettings.Readmoo();
+        defaultReadmoo.setEnabled(false);
+
+        MetadataProviderSettings.Kobo defaultKobo = new MetadataProviderSettings.Kobo();
+        defaultKobo.setEnabled(false);
+        defaultKobo.setStorePath("tw/zh");
+        defaultKobo.setCookie(null);
+        defaultKobo.setUserAgent(null);
+
         defaultMetadataProviderSettings.setOpenLibrary(defaultOpenLibrary);
         defaultMetadataProviderSettings.setAmazon(defaultAmazon);
         defaultMetadataProviderSettings.setGoogle(defaultGoogle);
@@ -414,6 +428,9 @@ public class AppSettingService {
         defaultMetadataProviderSettings.setRanobedb(defaultRanobedb);
         defaultMetadataProviderSettings.setDouban(defaultDouban);
         defaultMetadataProviderSettings.setAppleBooks(defaultAppleBooks);
+        defaultMetadataProviderSettings.setNeodb(defaultNeoDb);
+        defaultMetadataProviderSettings.setReadmoo(defaultReadmoo);
+        defaultMetadataProviderSettings.setKobo(defaultKobo);
 
         return defaultMetadataProviderSettings;
     }

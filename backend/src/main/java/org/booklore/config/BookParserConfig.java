@@ -22,7 +22,10 @@ public class BookParserConfig {
             LubimyCzytacParser lubimyczytacParser,
             AudibleParser audibleParser,
             AppleBooksParser appleBooksParser,
-            OpenLibraryParser openLibraryParser
+            OpenLibraryParser openLibraryParser,
+            NeoDbParser neoDbParser,
+            ReadmooParser readmooParser,
+            KoboParser koboParser
     ) {
         return Map.ofEntries(
                 Map.entry(MetadataProvider.OpenLibrary, openLibraryParser),
@@ -35,7 +38,10 @@ public class BookParserConfig {
                 Map.entry(MetadataProvider.Lubimyczytac, lubimyczytacParser),
                 Map.entry(MetadataProvider.Ranobedb, ranobedbParser),
                 Map.entry(MetadataProvider.Audible, audibleParser),
-                Map.entry(MetadataProvider.AppleBooks, appleBooksParser)
+                Map.entry(MetadataProvider.AppleBooks, appleBooksParser),
+                Map.entry(MetadataProvider.NeoDB, neoDbParser),
+                Map.entry(MetadataProvider.Readmoo, readmooParser),
+                Map.entry(MetadataProvider.Kobo, koboParser)
         );
     }
 }

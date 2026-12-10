@@ -705,7 +705,17 @@
       "hardcoverPlaceholder": "输入 Hardcover API 令牌",
       "comicvinePlaceholder": "输入 Comic Vine API 令牌",
       "ranobedbPreferRomajiLabel": "",
-      "ranobedbPreferRomajiDesc": ""
+      "ranobedbPreferRomajiDesc": "",
+      "neodbBaseUrlLabel": "实例地址",
+      "neodbTokenLabel": "访问令牌（可选）",
+      "neodbTokenDesc": "如果使用私有 NeoDB 实例或需要认证，可填写个人访问令牌。",
+      "neodbTokenPlaceholder": "输入 NeoDB 访问令牌",
+      "koboStorePathLabel": "书店区域路径",
+      "koboCookieLabel": "Cookie（可选）",
+      "koboCookieDesc": "从你自己在浏览器登录 kobo.com 后的会话中复制的 Cookie。Cookie 会定期过期，如被反爬拦截需手动更新。",
+      "koboCookiePlaceholder": "粘贴你的 Kobo Cookie",
+      "koboUserAgentLabel": "User-Agent（可选）",
+      "koboUserAgentPlaceholder": "与 Cookie 会话一致的浏览器 User-Agent"
     },
     "publicReviews": {
       "sectionTitle": "公开评论",

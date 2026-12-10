@@ -62,6 +62,9 @@ export interface MetadataProviderSettings {
   lubimyczytac: Lubimyczytac;
   audible: Audible;
   appleBooks: AppleBooks;
+  neodb?: NeoDB;
+  readmoo?: Readmoo;
+  kobo?: Kobo;
 }
 
 export interface OpenLibrary {
@@ -115,6 +118,23 @@ export interface Audible {
 export interface AppleBooks {
   enabled: boolean;
   country: string;
+}
+
+export interface NeoDB {
+  enabled: boolean;
+  baseUrl?: string;
+  accessToken?: string;
+}
+
+export interface Readmoo {
+  enabled: boolean;
+}
+
+export interface Kobo {
+  enabled: boolean;
+  cookie?: string;
+  userAgent?: string;
+  storePath?: string;
 }
 
 export interface FormatWriteSettings {

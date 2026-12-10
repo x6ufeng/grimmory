@@ -187,6 +187,75 @@
                 </div>
               }
             </div>
+
+            <div class="setting-item">
+              <div class="setting-header">
+                <p-toggleswitch [(ngModel)]="neodbEnabled"></p-toggleswitch>
+                <span class="setting-label">NeoDB</span>
+              </div>
+              @if (neodbEnabled) {
+                <div class="setting-options">
+                  <div class="config-field">
+                    <span class="config-label">{{ t('neodbBaseUrlLabel') }}</span>
+                    <input
+                      type="text"
+                      pInputText
+                      placeholder="https://neodb.social"
+                      [(ngModel)]="neodbBaseUrl"
+                      class="config-input"/>
+                  </div>
+                  <div class="config-field">
+                    <span class="config-label">{{ t('neodbTokenLabel') }}</span>
+                    <p class="config-description">{{ t('neodbTokenDesc') }}</p>
+                    <input
+                      type="password"
+                      pInputText
+                      [placeholder]="t('neodbTokenPlaceholder')"
+                      [(ngModel)]="neodbAccessToken"
+                      class="config-input"/>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-header">
+                <p-toggleswitch [(ngModel)]="koboEnabled"></p-toggleswitch>
+                <span class="setting-label">Kobo 台灣</span>
+              </div>
+              @if (koboEnabled) {
+                <div class="setting-options">
+                  <div class="config-field">
+                    <span class="config-label">{{ t('koboStorePathLabel') }}</span>
+                    <input
+                      type="text"
+                      pInputText
+                      placeholder="tw/zh"
+                      [(ngModel)]="koboStorePath"
+                      class="config-input"/>
+                  </div>
+                  <div class="config-field">
+                    <span class="config-label">{{ t('koboCookieLabel') }}</span>
+                    <p class="config-description">{{ t('koboCookieDesc') }}</p>
+                    <input
+                      type="password"
+                      pInputText
+                      [placeholder]="t('koboCookiePlaceholder')"
+                      [(ngModel)]="koboCookie"
+                      class="config-input"/>
+                  </div>
+                  <div class="config-field">
+                    <span class="config-label">{{ t('koboUserAgentLabel') }}</span>
+                    <input
+                      type="text"
+                      pInputText
+                      [placeholder]="t('koboUserAgentPlaceholder')"
+                      [(ngModel)]="koboUserAgent"
+                      class="config-input"/>
+                  </div>
+                </div>
+              }
+            </div>
           </div>
         </div>
 
@@ -219,6 +288,13 @@
               <div class="setting-header">
                 <p-toggleswitch [(ngModel)]="lubimyCzytacEnabled"></p-toggleswitch>
                 <span class="setting-label">Lubimyczytac</span>
+              </div>
+            </div>
+
+            <div class="setting-item simple-provider">
+              <div class="setting-header">
+                <p-toggleswitch [(ngModel)]="readmooEnabled"></p-toggleswitch>
+                <span class="setting-label">Readmoo 讀墨</span>
               </div>
             </div>
           </div>

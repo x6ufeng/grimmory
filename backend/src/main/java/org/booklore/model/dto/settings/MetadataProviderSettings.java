@@ -17,6 +17,10 @@ public class MetadataProviderSettings {
     private Lubimyczytac lubimyczytac;
     private Audible audible;
     private AppleBooks appleBooks;
+    @JsonProperty("neodb")
+    private NeoDB neodb;
+    private Readmoo readmoo;
+    private Kobo kobo;
 
     @Data
     public static class OpenLibrary {
@@ -80,5 +84,25 @@ public class MetadataProviderSettings {
     public static class AppleBooks {
         private boolean enabled;
         private String country;
+    }
+
+    @Data
+    public static class NeoDB {
+        private boolean enabled;
+        private String baseUrl;
+        private String accessToken;
+    }
+
+    @Data
+    public static class Readmoo {
+        private boolean enabled;
+    }
+
+    @Data
+    public static class Kobo {
+        private boolean enabled;
+        private String cookie;
+        private String userAgent;
+        private String storePath;
     }
 }

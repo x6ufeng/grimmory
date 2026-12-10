@@ -28,6 +28,9 @@ export const BOOK_METADATA_PROVIDERS = [
   'Lubimyczytac',
   'Ranobedb',
   'Audible',
+  'NeoDB',
+  'Readmoo',
+  'Kobo',
 ] as const;
 export type BookMetadataProvider = typeof BOOK_METADATA_PROVIDERS[number] | (string & {});
 
