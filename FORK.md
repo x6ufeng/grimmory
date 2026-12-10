@@ -1,12 +1,12 @@
 # Grimmory CJK Fork (`x6ufeng/grimmory`)
 
-本仓库基于官方 [grimmory-tools/grimmory](https://github.com/grimmory-tools/grimmory) 的发布分支 `main`，采用轻量集成方式新增三个中文/台湾区元数据提供商：**NeoDB**、**Readmoo 讀墨** 与 **Kobo 台灣**。
+本仓库基于官方 [grimmory-tools/grimmory](https://github.com/grimmory-tools/grimmory) 的最新正式发版（当前 `v3.5.1`，含热修复版本），采用轻量集成方式新增三个中文/台湾区元数据提供商：**NeoDB**、**Readmoo 讀墨** 与 **Kobo 台灣**。
 
 ## 分支模型
 
 - `main`：与上游 `grimmory-tools/grimmory:main` 保持完全一致的镜像分支。
-- `cjk-providers`：默认分支，在 `upstream/main` 之上叠加本 fork 的元数据提供商与自动化构建配置。
-- 本 fork 不修改数据库表结构（无 Flyway 迁移、无独立 provider 列），因此每天自动 rebase 到上游 `main` 时几乎不会产生冲突。所有结果通过通用 `rating` 与 `externalUrl` 展示。
+- `cjk-providers`：默认分支，基于上游最新正式发布标签（`vX.Y.Z`，当前 `v3.5.1`）叠加本 fork 的元数据提供商与自动化构建配置。
+- 本 fork 不修改数据库表结构（无 Flyway 迁移、无独立 provider 列），因此每天自动 rebase 到上游最新正式版时几乎不会产生冲突。所有结果通过通用 `rating` 与 `externalUrl` 展示。
 
 ## 新增元数据提供商
 

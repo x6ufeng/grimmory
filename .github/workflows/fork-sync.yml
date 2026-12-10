@@ -33,31 +33,38 @@ jobs:
           ref: cjk-providers
           token: ${{ secrets.FORK_SYNC_TOKEN }}
 
-      - name: Fetch upstream main and sync mirror
+      - name: Fetch upstream releases and sync mirror
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote add upstream https://github.com/grimmory-tools/grimmory.git
           git fetch upstream main --tags
           git push origin upstream/main:refs/heads/main --force
+          git push origin --tags
 
-      - name: Rebase cjk-providers onto upstream/main
+      - name: Rebase cjk-providers onto latest stable release tag
         env:
           GH_TOKEN: ${{ secrets.FORK_SYNC_TOKEN }}
         run: |
-          if git merge-base --is-ancestor upstream/main HEAD; then
-            echo "cjk-providers is already up to date with upstream/main."
+          TARGET_REF=$(git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)
+          if [ -z "$TARGET_REF" ]; then
+            TARGET_REF="upstream/main"
+          fi
+          echo "Target upstream release ref: $TARGET_REF"
+
+          if git merge-base --is-ancestor "$TARGET_REF" HEAD; then
+            echo "cjk-providers is already up to date with $TARGET_REF."
             exit 0
           fi
 
-          if git rebase upstream/main; then
+          if git rebase "$TARGET_REF"; then
             git push --force-with-lease origin cjk-providers
           else
             git rebase --abort || true
             gh issue create \
               --repo "${{ github.repository }}" \
-              --title "Auto-rebase onto upstream/main failed" \
-              --body "Automated rebase of \`cjk-providers\` onto \`grimmory-tools/grimmory:main\` encountered conflicts. Please rebase locally and push \`cjk-providers\`."
+              --title "Auto-rebase onto ${TARGET_REF} failed" \
+              --body "Automated rebase of \`cjk-providers\` onto \`grimmory-tools/grimmory\` (\`${TARGET_REF}\`) encountered conflicts. Please rebase locally and push \`cjk-providers\`."
             exit 1
           fi
 
