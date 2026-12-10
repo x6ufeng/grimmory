@@ -17,21 +17,12 @@ jobs:
       contents: write
       issues: write
     steps:
-      - name: Verify FORK_SYNC_TOKEN
-        env:
-          SYNC_TOKEN: ${{ secrets.FORK_SYNC_TOKEN }}
-        run: |
-          if [ -z "$SYNC_TOKEN" ]; then
-            echo "::error::Missing FORK_SYNC_TOKEN secret. Create a fine-grained PAT on x6ufeng/grimmory (Contents RW, Workflows RW, Issues RW) and add it as FORK_SYNC_TOKEN."
-            exit 1
-          fi
-
       - name: Checkout fork
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
           ref: cjk-providers
-          token: ${{ secrets.FORK_SYNC_TOKEN }}
+          token: ${{ secrets.FORK_SYNC_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: Fetch upstream releases and sync mirror
         run: |
@@ -39,12 +30,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote add upstream https://github.com/grimmory-tools/grimmory.git
           git fetch upstream main --tags
-          git push origin upstream/main:refs/heads/main --force
-          git push origin --tags
+          git push origin upstream/main:refs/heads/main --force || echo "::warning::Could not force-push main mirror (upstream may have updated .github/workflows; add FORK_SYNC_TOKEN secret to allow workflow updates)."
+          git push origin --tags || true
 
       - name: Rebase cjk-providers onto latest stable release tag
         env:
-          GH_TOKEN: ${{ secrets.FORK_SYNC_TOKEN }}
+          GH_TOKEN: ${{ secrets.FORK_SYNC_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           TARGET_REF=$(git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)
           if [ -z "$TARGET_REF" ]; then
@@ -58,13 +49,19 @@ jobs:
           fi
 
           if git rebase "$TARGET_REF"; then
-            git push --force-with-lease origin cjk-providers
+            if ! git push --force-with-lease origin cjk-providers; then
+              gh issue create \
+                --repo "${{ github.repository }}" \
+                --title "Auto-sync push for ${TARGET_REF} requires FORK_SYNC_TOKEN" \
+                --body "Rebase onto \`${TARGET_REF}\` succeeded, but pushing failed (likely because upstream changed \`.github/workflows/\`). Please add a \`FORK_SYNC_TOKEN\` secret (fine-grained PAT with Contents RW, Workflows RW, Issues RW)." || true
+              exit 1
+            fi
           else
             git rebase --abort || true
             gh issue create \
               --repo "${{ github.repository }}" \
               --title "Auto-rebase onto ${TARGET_REF} failed" \
-              --body "Automated rebase of \`cjk-providers\` onto \`grimmory-tools/grimmory\` (\`${TARGET_REF}\`) encountered conflicts. Please rebase locally and push \`cjk-providers\`."
+              --body "Automated rebase of \`cjk-providers\` onto \`grimmory-tools/grimmory\` (\`${TARGET_REF}\`) encountered conflicts. Please rebase locally and push \`cjk-providers\`." || true
             exit 1
           fi
 
@@ -123,6 +120,7 @@ jobs:
             APP_VERSION=${{ steps.meta.outputs.app_version }}
             APP_REVISION=${{ github.sha }}
           tags: |
+            ghcr.io/x6ufeng/grimmory:latest
             ghcr.io/x6ufeng/grimmory:cjk
             ghcr.io/x6ufeng/grimmory:${{ steps.meta.outputs.app_version }}
             ghcr.io/x6ufeng/grimmory:sha-${{ steps.meta.outputs.short_sha }}

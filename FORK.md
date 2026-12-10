@@ -42,7 +42,9 @@
 构建产物推送至 GHCR（多架构 `linux/amd64`、`linux/arm64`）：
 
 ```yaml
-image: ghcr.io/x6ufeng/grimmory:cjk
+image: ghcr.io/x6ufeng/grimmory:latest
 ```
+
+同时也会推送版本标签（如 `v3.5.1-cjk`）与 `cjk` 标签。
 
 > 注：GHCR 新包默认可能为 Private，可在 GitHub Package 设置中改为 Public，或使用 `docker login ghcr.io` 后拉取。
