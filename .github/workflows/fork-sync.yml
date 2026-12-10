@@ -1,0 +1,123 @@
+name: Fork Sync & CJK Image Build
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch: {}
+  push:
+    branches:
+      - cjk-providers
+
+jobs:
+  sync:
+    name: Sync & Rebase onto Upstream Main
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - name: Verify FORK_SYNC_TOKEN
+        env:
+          SYNC_TOKEN: ${{ secrets.FORK_SYNC_TOKEN }}
+        run: |
+          if [ -z "$SYNC_TOKEN" ]; then
+            echo "::error::Missing FORK_SYNC_TOKEN secret. Create a fine-grained PAT on x6ufeng/grimmory (Contents RW, Workflows RW, Issues RW) and add it as FORK_SYNC_TOKEN."
+            exit 1
+          fi
+
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: cjk-providers
+          token: ${{ secrets.FORK_SYNC_TOKEN }}
+
+      - name: Fetch upstream main and sync mirror
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/grimmory-tools/grimmory.git
+          git fetch upstream main --tags
+          git push origin upstream/main:refs/heads/main --force
+
+      - name: Rebase cjk-providers onto upstream/main
+        env:
+          GH_TOKEN: ${{ secrets.FORK_SYNC_TOKEN }}
+        run: |
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "cjk-providers is already up to date with upstream/main."
+            exit 0
+          fi
+
+          if git rebase upstream/main; then
+            git push --force-with-lease origin cjk-providers
+          else
+            git rebase --abort || true
+            gh issue create \
+              --repo "${{ github.repository }}" \
+              --title "Auto-rebase onto upstream/main failed" \
+              --body "Automated rebase of \`cjk-providers\` onto \`grimmory-tools/grimmory:main\` encountered conflicts. Please rebase locally and push \`cjk-providers\`."
+            exit 1
+          fi
+
+  build:
+    name: Test & Publish CJK Docker Image
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      - name: Run metadata parser tests
+        working-directory: backend
+        run: ./gradlew --no-daemon test --tests 'org.booklore.service.metadata.parser.*'
+
+      - name: Resolve version tags
+        id: meta
+        run: |
+          BASE_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.0.0")
+          SHORT_SHA=$(git rev-parse --short=7 HEAD)
+          echo "app_version=${BASE_TAG}-cjk" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push multi-arch Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          platforms: linux/amd64,linux/arm64
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.app_version }}
+            APP_REVISION=${{ github.sha }}
+          tags: |
+            ghcr.io/x6ufeng/grimmory:cjk
+            ghcr.io/x6ufeng/grimmory:${{ steps.meta.outputs.app_version }}
+            ghcr.io/x6ufeng/grimmory:sha-${{ steps.meta.outputs.short_sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
